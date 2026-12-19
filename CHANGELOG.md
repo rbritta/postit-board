@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Changed
+
+- The workflows run on `actions/checkout` 7, `actions/setup-node` 7, `actions/configure-pages` 6, `actions/upload-pages-artifact` 5 and `actions/deploy-pages` 5, and the browser test on `playwright-core` 1.66.0.
+
 ## [0.7.1] - 2026-11-14
 
 Project housekeeping and a stricter demo: the library itself is unchanged.
