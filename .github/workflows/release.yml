@@ -2,13 +2,17 @@ name: Release
 on:
   push:
     tags: ['v*']
-permissions:
-  contents: write
+# every job says what it needs; nothing else
+permissions: {}
 concurrency:
   group: release-${{ github.ref }}
 jobs:
-  release:
+  # builds, tests and packs with read access only: it runs the test suite and the installed packages, so it
+  # gets no token that can publish or sign anything
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
       PW_REQUIRE: '1'
     steps:
@@ -19,16 +23,41 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Notes from CHANGELOG.md (the tag must be the version in package.json)
-        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+        run: mkdir -p "$RUNNER_TEMP/release" && node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release/notes.md"
       - name: dist/ is current
         run: npm run build && git diff --exit-code -- dist/
       - run: npm test
       - name: Package
-        run: npm pack --pack-destination "$RUNNER_TEMP"
+        run: npm pack --pack-destination "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+  # signs and publishes the tarball the build job made; runs no code from the repository
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # a signed build provenance attestation for the tarball (gh attestation verify)
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Provenance of the tarball
+        uses: actions/attest@v4
+        with:
+          subject-path: release/*.tgz
       - name: GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/*.tgz
-          --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+          gh release create "$GITHUB_REF_NAME" release/*.tgz
+          --repo "$GITHUB_REPOSITORY"
+          --title "$GITHUB_REF_NAME" --notes-file release/notes.md --verify-tag
           ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}

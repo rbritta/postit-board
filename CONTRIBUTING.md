@@ -59,4 +59,4 @@ A pull request needs:
 
 ## Releases
 
-For maintainers: move the `Unreleased` notes into a new dated section of `CHANGELOG.md`, bump `version` in `package.json` (and `package-lock.json`), run `npm run build`, commit, then tag `vX.Y.Z` and push the tag. `release.yml` runs the tests and creates the GitHub Release with that section as its notes and the `npm pack` tarball attached. Nothing is published to npm.
+For maintainers: move the `Unreleased` notes into a new dated section of `CHANGELOG.md`, bump `version` in `package.json` (and `package-lock.json`), run `npm run build`, commit, then tag `vX.Y.Z` and push the tag. `release.yml` builds, runs the tests and packs the tarball in a job with read access only; a second job, which runs no repository code, signs a build provenance attestation for that tarball and creates the GitHub Release with that section as its notes and the tarball attached. Anyone can check where a downloaded tarball was built with `gh attestation verify postit-board-X.Y.Z.tgz --repo rbritta/postit-board`. Nothing is published to npm.

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Added
+
+- The tarball of a release carries a signed build provenance attestation: `gh attestation verify postit-board-X.Y.Z.tgz --repo rbritta/postit-board` shows the commit and the workflow that built it. The release workflow tests and packs in a job with read access only, and signs and publishes in a second one that runs no code from the repository.
+
 ### Changed
 
 - The workflows run on `actions/checkout` 7, `actions/setup-node` 7, `actions/configure-pages` 6, `actions/upload-pages-artifact` 5 and `actions/deploy-pages` 5, and the browser test on `playwright-core` 1.66.0.
